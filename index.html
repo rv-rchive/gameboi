@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Neon Brick Breaker</title>
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000;
+            color: #fff;
+            font-family: 'Consolas', 'Courier New', monospace;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        /* --- UI --- */
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            font-size: 24px;
+        }
+
+        #ui div {
+            margin-bottom: 10px;
+        }
+
+        #themeButton {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 16px;
+            padding: 8px 12px;
+            cursor: pointer;
+            background: #222;
+        }
+
+        /* --- Overlay --- */
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 20;
+            text-align: center;
+        }
+
+        #startButton {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 24px;
+            padding: 15px 30px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        /* --- Theme: Neon (Default) --- */
+
+        body.theme-neon #ui {
+            color: #0ff; /* Cyan */
+            text-shadow: 
+                0 0 5px #0ff, 
+                0 0 10px #0ff, 
+                0 0 20px #0ff;
+        }
+        body.theme-neon #themeButton {
+            border: 2px solid #f0f;
+            color: #f0f;
+            text-shadow: 0 0 5px #f0f;
+        }
+        body.theme-neon #themeButton:hover {
+            background: #f0f;
+            color: #000;
+        }
+        
+        body.theme-neon #overlay {
+            background: rgba(0, 0, 0, 0.8);
+        }
+        body.theme-neon #overlay h1 {
+            font-size: 48px;
+            color: #f0f; /* Magenta */
+            text-shadow: 
+                0 0 10px #f0f, 
+                0 0 20px #f0f, 
+                0 0 40px #f0f;
+            margin-bottom: 30px;
+        }
+        body.theme-neon #startButton {
+            background: #111;
+            border: 3px solid #0ff;
+            color: #0ff;
+            text-shadow: 
+                0 0 5px #0ff, 
+                0 0 10px #0ff;
+            box-shadow: 
+                inset 0 0 10px #0ff, 
+                0 0 10px #0ff;
+        }
+        body.theme-neon #startButton:hover {
+            background: #0ff;
+            color: #000;
+            box-shadow: 
+                inset 0 0 10px #0ff, 
+                0 0 20px #0ff, 
+                0 0 30px #0ff;
+        }
+
+        /* --- Theme: Classic --- */
+
+        body.theme-classic #ui {
+            color: #000; /* Black */
+            text-shadow: none;
+        }
+        body.theme-classic #themeButton {
+            border: 2px solid #000;
+            color: #000;
+            background: #eee;
+            text-shadow: none;
+        }
+        body.theme-classic #themeButton:hover {
+            background: #000;
+            color: #fff;
+        }
+        
+        body.theme-classic #overlay {
+            background: rgba(255, 255, 255, 0.8);
+        }
+        body.theme-classic #overlay h1 {
+            font-size: 48px;
+            color: #333; /* Dark Gray */
+            text-shadow: none;
+            margin-bottom: 30px;
+        }
+        body.theme-classic #startButton {
+            background: #fff;
+            border: 3px solid #444;
+            color: #444;
+            text-shadow: none;
+            box-shadow: none;
+        }
+        body.theme-classic #startButton:hover {
+            background: #444;
+            color: #fff;
+            box-shadow: none;
+        }
+
+        /* --- NEW Theme: 8-bit --- */
+
+        body.theme-eight-bit #ui {
+            color: #000; /* Black */
+            text-shadow: none;
+        }
+        body.theme-eight-bit #themeButton {
+            border: 2px solid #000;
+            color: #000;
+            background: #fff;
+            text-shadow: none;
+        }
+        body.theme-eight-bit #themeButton:hover {
+            background: #ccc;
+            color: #000;
+        }
+        
+        body.theme-eight-bit #overlay {
+            background: rgba(0, 0, 0, 0.7);
+        }
+        body.theme-eight-bit #overlay h1 {
+            font-size: 48px;
+            color: #fff; /* White */
+            text-shadow: none;
+            margin-bottom: 30px;
+        }
+        body.theme-eight-bit #startButton {
+            background: #fff;
+            border: 3px solid #000;
+            color: #000;
+            text-shadow: none;
+            box-shadow: none;
+        }
+        body.theme-eight-bit #startButton:hover {
+            background: #ccc;
+            color: #000;
+            box-shadow: none;
+        }
+
+    </style>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+
+</head>
+<body class="theme-neon"> <div id="ui">
+        <div id="score">Score: 0</div>
+        <div id="lives">Lives: 3</div>
+        <button id="themeButton">Theme: Neon</button>
+    </div>
+
+    <div id="overlay">
+        <h1 id="message">3D NEON BREAKER</h1>
+        <button id="startButton">Start Game</button>
+    </div>
+
+    <script type="module">
+        // Import Three.js core and required addons
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        // --- GLOBAL VARIABLES ---
+        let scene, camera, renderer, composer, bloomPass, clock;
+        let paddle, ball, bricks = [];
+        let ballVelocity = new THREE.Vector3();
+        
+        let score = 0;
+        let lives = 3;
+        let gameOver = true;
+        let isPaused = false;
+        let ballLaunched = false;
+        let animationFrameId;
+
+        // Game world boundaries
+        const worldBounds = { x: 13, y: 16 };
+        const paddleBounds = { halfWidth: 3, bound: worldBounds.x - 3 };
+        const ballRadius = 0.5;
+
+        // UI Element references
+        const scoreText = document.getElementById('score');
+        const livesText = document.getElementById('lives');
+        const overlay = document.getElementById('overlay');
+        const messageText = document.getElementById('message');
+        const startButton = document.getElementById('startButton');
+        
+        // --- THEME VARIABLES ---
+        const themeButton = document.getElementById('themeButton');
+        let currentTheme = 'neon';
+        const themeCycle = ['neon', 'classic', 'eightBit']; // NEW: Theme cycle array
+        let materials = {};
+        let themeConfig = {};
+        let themeLights = [];
+        let wallsGroup;
+
+        // --- INITIALIZATION ---
+        
+        function init() {
+            // Scene
+            scene = new THREE.Scene();
+            
+            // Camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 0, 25);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            // Antialias is false for a sharper, retro look (especially for 8-bit)
+            renderer = new THREE.WebGLRenderer({ antialias: false }); 
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            document.body.appendChild(renderer.domElement);
+
+            // Clock
+            clock = new THREE.Clock();
+            clock.stop();
+
+            // Post-processing (Glow)
+            composer = new EffectComposer(renderer);
+            const renderPass = new RenderPass(scene, camera);
+            composer.addPass(renderPass);
+            bloomPass = new UnrealBloomPass(
+                new THREE.Vector2(window.innerWidth, window.innerHeight),
+                1.2, 0.4, 0.1
+            );
+            composer.addPass(bloomPass);
+
+            // --- Theme and Material Setup ---
+            wallsGroup = new THREE.Group();
+            scene.add(wallsGroup);
+            defineMaterials();
+            defineThemeConfig();
+            setTheme('neon', true); // Set initial theme
+            
+            // --- Create Game Objects ---
+            createWalls();
+            createPaddle();
+            createBall();
+            
+            // Set initial game state
+            gameOver = true;
+            overlay.style.display = 'flex';
+
+            // --- Event Listeners ---
+            startButton.addEventListener('click', startGame);
+            
+            // NEW: Updated theme button logic
+            themeButton.addEventListener('click', () => {
+                let currentThemeIndex = themeCycle.indexOf(currentTheme);
+                currentThemeIndex = (currentThemeIndex + 1) % themeCycle.length;
+                setTheme(themeCycle[currentThemeIndex]);
+            });
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('keydown', onKeyDown);
+            document.addEventListener('click', onClick);
+            window.addEventListener('resize', onWindowResize);
+
+            // Start the render loop
+            animate();
+        }
+
+        // --- THEME AND MATERIAL DEFINITIONS ---
+
+        function defineMaterials() {
+            const neonBrickColors = [0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x0080ff, 0x8000ff];
+            const classicBrickColors = [0xcc0000, 0xcc7a00, 0xcccc00, 0x00cc00, 0x007acc, 0x7a00cc];
+            // NEW: 8-bit NES-style colors
+            const eightBitBrickColors = [0xFC3A21, 0xFCA521, 0xFCEC21, 0x01B700, 0x2180FC, 0x8E35F7];
+
+            materials = {
+                neon: {
+                    ball: new THREE.MeshStandardMaterial({
+                        color: 0xff00ff, emissive: 0xff00ff, emissiveIntensity: 1.0,
+                        metalness: 0.1, roughness: 0.2
+                    }),
+                    paddle: new THREE.MeshStandardMaterial({
+                        color: 0x00ffff, emissive: 0x00ffff, emissiveIntensity: 0.8,
+                        metalness: 0.5, roughness: 0.3
+                    }),
+                    walls: new THREE.MeshStandardMaterial({
+                        color: 0x4444ff, emissive: 0x4444ff, emissiveIntensity: 0.2,
+                        metalness: 0.2, roughness: 0.8
+                    }),
+                    brickMats: neonBrickColors.map(color => new THREE.MeshStandardMaterial({
+                        color: color, emissive: color, emissiveIntensity: 0.4,
+                        metalness: 0.1, roughness: 0.7
+                    }))
+                },
+                classic: {
+                    ball: new THREE.MeshStandardMaterial({
+                        color: 0xdd0000, metalness: 0.3, roughness: 0.6
+                    }),
+                    paddle: new THREE.MeshStandardMaterial({
+                        color: 0x0000cc, metalness: 0.5, roughness: 0.5
+                    }),
+                    walls: new THREE.MeshStandardMaterial({
+                        color: 0x888888, metalness: 0.1, roughness: 0.9
+                    }),
+                    brickMats: classicBrickColors.map(color => new THREE.MeshStandardMaterial({
+                        color: color, metalness: 0.1, roughness: 0.8
+                    }))
+                },
+                // NEW: 8-bit materials (matte)
+                eightBit: {
+                    ball: new THREE.MeshStandardMaterial({
+                        color: 0xff0000, metalness: 0, roughness: 1.0
+                    }),
+                    paddle: new THREE.MeshStandardMaterial({
+                        color: 0x00ff00, metalness: 0, roughness: 1.0
+                    }),
+                    walls: new THREE.MeshStandardMaterial({
+                        color: 0x555555, metalness: 0, roughness: 1.0
+                    }),
+                    brickMats: eightBitBrickColors.map(color => new THREE.MeshStandardMaterial({
+                        color: color, metalness: 0, roughness: 1.0
+                    }))
+                }
+            };
+        }
+
+        function defineThemeConfig() {
+            const defaultPixelRatio = Math.min(window.devicePixelRatio, 2);
+            
+            themeConfig = {
+                neon: {
+                    cssClass: 'theme-neon',
+                    background: new THREE.Color(0x000000),
+                    bloomEnabled: true,
+                    pixelRatio: defaultPixelRatio,
+                    setupLighting: () => {
+                        const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
+                        const pointLight1 = new THREE.PointLight(0x00ffff, 1, 100);
+                        pointLight1.position.set(-15, 10, 15);
+                        const pointLight2 = new THREE.PointLight(0xff00ff, 1, 100);
+                        pointLight2.position.set(15, -10, 15);
+                        
+                        themeLights = [ambientLight, pointLight1, pointLight2];
+                        themeLights.forEach(light => scene.add(light));
+                    }
+                },
+                classic: {
+                    cssClass: 'theme-classic',
+                    background: new THREE.Color(0x87CEEB), // Sky Blue
+                    bloomEnabled: false,
+                    pixelRatio: defaultPixelRatio,
+                    setupLighting: () => {
+                        const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.5);
+                        hemisphereLight.position.set(0, 20, 0);
+                        const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
+                        directionalLight.position.set(10, 10, 10);
+
+                        themeLights = [hemisphereLight, directionalLight];
+                        themeLights.forEach(light => scene.add(light));
+                    }
+                },
+                // NEW: 8-bit theme config
+                eightBit: {
+                    cssClass: 'theme-eight-bit',
+                    background: new THREE.Color(0x6B8BFF), // NES Sky Blue
+                    bloomEnabled: false,
+                    pixelRatio: 0.75, // Low pixel ratio for pixelated look
+                    setupLighting: () => {
+                        // Simple, flat lighting
+                        const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x000000, 1.5);
+                        hemisphereLight.position.set(0, 20, 0);
+
+                        themeLights = [hemisphereLight];
+                        themeLights.forEach(light => scene.add(light));
+                    }
+                }
+            };
+        }
+
+        function setTheme(newTheme, force = false) {
+            if (newTheme === currentTheme && !force) return;
+            currentTheme = newTheme;
+
+            const config = themeConfig[currentTheme];
+            const mats = materials[currentTheme];
+
+            // 1. Update CSS
+            document.body.className = config.cssClass;
+            const themeName = currentTheme === 'eightBit' ? '8-bit' : (currentTheme.charAt(0).toUpperCase() + currentTheme.slice(1));
+            themeButton.innerText = `Theme: ${themeName}`;
+
+            // 2. Update Scene
+            scene.background = config.background;
+            bloomPass.enabled = config.bloomEnabled;
+            
+            // 3. NEW: Update Pixel Ratio
+            renderer.setPixelRatio(config.pixelRatio);
+            composer.setPixelRatio(config.pixelRatio);
+            // We must also update composer size when pixel ratio changes
+            composer.setSize(window.innerWidth, window.innerHeight);
+
+            // 4. Update Lights
+            themeLights.forEach(light => scene.remove(light));
+            themeLights = [];
+            config.setupLighting();
+
+            // 5. Update Materials
+            if (ball) ball.material = mats.ball;
+            if (paddle) paddle.material = mats.paddle;
+            if (wallsGroup) {
+                wallsGroup.children.forEach(wall => wall.material = mats.walls);
+            }
+            if (bricks.length > 0) {
+                bricks.forEach(brick => {
+                    brick.material = mats.brickMats[brick.userData.colorIndex];
+                });
+            }
+        }
+
+        // --- GAME OBJECT CREATION ---
+
+        function createWalls() {
+            const wallMaterial = materials[currentTheme].walls;
+            const wallThickness = 1;
+            const wallHeight = (worldBounds.y * 2) + wallThickness;
+            const wallWidth = (worldBounds.x * 2) + wallThickness;
+
+            const leftWallGeo = new THREE.BoxGeometry(wallThickness, wallHeight, 4);
+            const leftWall = new THREE.Mesh(leftWallGeo, wallMaterial);
+            leftWall.position.set(-worldBounds.x - (wallThickness / 2), 0, 0);
+            wallsGroup.add(leftWall);
+
+            const rightWall = leftWall.clone();
+            rightWall.position.set(worldBounds.x + (wallThickness / 2), 0, 0);
+            wallsGroup.add(rightWall);
+
+            const topWallGeo = new THREE.BoxGeometry(wallWidth, wallThickness, 4);
+            const topWall = new THREE.Mesh(topWallGeo, wallMaterial);
+            topWall.position.set(0, worldBounds.y + (wallThickness / 2), 0);
+            wallsGroup.add(topWall);
+        }
+
+        function createPaddle() {
+            const paddleGeo = new THREE.BoxGeometry(paddleBounds.halfWidth * 2, 1, 1.5);
+            paddle = new THREE.Mesh(paddleGeo, materials[currentTheme].paddle);
+            paddle.position.y = -13;
+            scene.add(paddle);
+        }
+
+        function createBall() {
+            const ballGeo = new THREE.SphereGeometry(ballRadius, 32, 32);
+            ball = new THREE.Mesh(ballGeo, materials[currentTheme].ball);
+            scene.add(ball);
+            resetBall();
+        }
+
+        function createBricks() {
+            clearBricks();
+            
+            const rows = 6;
+            const cols = 8;
+            const brickWidth = 2.8;
+            const brickHeight = 1;
+            const brickDepth = 1.5;
+            const spacingX = 0.25;
+            const spacingY = 0.25;
+            const startX = -((cols * (brickWidth + spacingX)) - spacingX) / 2 + brickWidth / 2;
+            const startY = 10;
+
+            const brickGeo = new THREE.BoxGeometry(brickWidth, brickHeight, brickDepth);
+            const brickMats = materials[currentTheme].brickMats;
+
+            for (let r = 0; r < rows; r++) {
+                const colorIndex = r % brickMats.length;
+                const brickMat = brickMats[colorIndex];
+
+                for (let c = 0; c < cols; c++) {
+                    const brick = new THREE.Mesh(brickGeo, brickMat);
+                    brick.position.set(
+                        startX + c * (brickWidth + spacingX),
+                        startY + r * (brickHeight + spacingY),
+                        0
+                    );
+                    brick.userData.box = new THREE.Box3().setFromObject(brick);
+                    brick.userData.points = (rows - r) * 10;
+                    brick.userData.colorIndex = colorIndex; // Store color index for theme swapping
+                    scene.add(brick);
+                    bricks.push(brick);
+                }
+            }
+        }
+
+        function clearBricks() {
+            bricks.forEach(brick => scene.remove(brick));
+            bricks = [];
+        }
+
+        // --- GAME STATE FUNCTIONS ---
+
+        function startGame() {
+            score = 0;
+            lives = 3;
+            updateScore(0);
+            updateLives();
+            
+            gameOver = false;
+            isPaused = false;
+            overlay.style.display = 'none';
+            startButton.style.display = 'block';
+            
+            createBricks();
+            resetBall();
+            
+            clock.start();
+        }
+
+        function loseLife() {
+            lives--;
+            updateLives();
+            if (lives <= 0) {
+                endGame("Game Over");
+            } else {
+                resetBall();
+            }
+        }
+
+        function endGame(message) {
+            gameOver = true;
+            ballLaunched = false;
+            clock.stop();
+            messageText.innerText = message;
+            startButton.innerText = 'Play Again';
+            startButton.style.display = 'block';
+            overlay.style.display = 'flex';
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            if (isPaused) {
+                clock.stop();
+                messageText.innerText = "Paused";
+                startButton.style.display = 'none';
+                overlay.style.display = 'flex';
+            } else {
+                clock.start();
+                overlay.style.display = 'none';
+                startButton.style.display = 'block';
+            }
+        }
+
+        function resetBall() {
+            ballLaunched = false;
+            if(paddle) {
+                ball.position.set(paddle.position.x, paddle.position.y + ballRadius + 0.5, 0);
+            } else {
+                ball.position.set(0, -12, 0);
+            }
+            ballVelocity.set(0, 0, 0);
+        }
+
+        function launchBall() {
+            if (ballLaunched || gameOver || isPaused) return;
+            ballLaunched = true;
+            const baseSpeed = 18;
+            const randomX = (Math.random() - 0.5) * 8;
+            ballVelocity.set(randomX, baseSpeed, 0);
+        }
+
+        function updateScore(points) {
+            score += points;
+            scoreText.innerText = `Score: ${score}`;
+        }
+
+        function updateLives() {
+            livesText.innerText = `Lives: ${lives}`;
+        }
+
+        // --- EVENT HANDLERS ---
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            
+            // Get current pixel ratio from config
+            const config = themeConfig[currentTheme];
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+            // Re-set pixel ratio on resize just in case
+            renderer.setPixelRatio(config.pixelRatio);
+            composer.setPixelRatio(config.pixelRatio);
+        }
+
+        function onMouseMove(event) {
+            if (gameOver || isPaused) return;
+            
+            const mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+            const targetX = mouseX * (worldBounds.x * 1.3);
+            
+            paddle.position.x = THREE.MathUtils.clamp(targetX, -paddleBounds.bound, paddleBounds.bound);
+
+            if (!ballLaunched) {
+                ball.position.x = paddle.position.x;
+            }
+        }
+
+        function onKeyDown(event) {
+            if (gameOver) return;
+
+            if (event.key === 'p' || event.key === 'P' || event.key === 'Escape') {
+                togglePause();
+            }
+        }
+
+        function onClick() {
+            launchBall();
+        }
+
+        // --- GAME LOOP ---
+
+        function animate() {
+            animationFrameId = requestAnimationFrame(animate);
+            
+            const delta = clock.getDelta();
+
+            if (!gameOver) {
+                update(delta);
+            }
+            
+            composer.render(delta);
+        }
+
+        // --- UPDATE FUNCTION (Game Logic) ---
+        
+        function update(delta) {
+            if (!ballLaunched) return;
+
+            // 1. Move Ball
+            ball.position.add(ballVelocity.clone().multiplyScalar(delta));
+            const ballBox = new THREE.Box3().setFromObject(ball);
+
+            // 2. Wall Collision
+            if (ball.position.x < -worldBounds.x + ballRadius || ball.position.x > worldBounds.x - ballRadius) {
+                ballVelocity.x *= -1;
+                ball.position.x = THREE.MathUtils.clamp(ball.position.x, -worldBounds.x + ballRadius, worldBounds.x - ballRadius);
+            }
+            if (ball.position.y > worldBounds.y - ballRadius) {
+                ballVelocity.y *= -1;
+                ball.position.y = worldBounds.y - ballRadius;
+            }
+            if (ball.position.y < -15) {
+                loseLife();
+            }
+
+            // 3. Paddle Collision
+            const paddleBox = new THREE.Box3().setFromObject(paddle);
+            if (ballVelocity.y < 0 && ballBox.intersectsBox(paddleBox)) {
+                const dist = ball.position.x - paddle.position.x;
+                const normalizedDist = dist / paddleBounds.halfWidth;
+
+                ballVelocity.y *= -1;
+                ballVelocity.x = normalizedDist * 12;
+                
+                ball.position.y = paddle.position.y + 0.5 + ballRadius;
+            }
+
+            // 4. Brick Collision
+            for (let i = bricks.length - 1; i >= 0; i--) {
+                const brick = bricks[i];
+                if (!brick) continue;
+                
+                if (ballBox.intersectsBox(brick.userData.box)) {
+                    // Simplified bounce logic
+                    const ballCenter = new THREE.Vector3();
+                    ballBox.getCenter(ballCenter);
+                    const brickCenter = new THREE.Vector3();
+                    brick.userData.box.getCenter(brickCenter);
+                    const brickSize = new THREE.Vector3();
+                    brick.userData.box.getSize(brickSize);
+                    
+                    const overlapX = (brickSize.x / 2 + ballRadius) - Math.abs(ballCenter.x - brickCenter.x);
+                    const overlapY = (brickSize.y / 2 + ballRadius) - Math.abs(ballCenter.y - brickCenter.y);
+
+                    if (overlapX < overlapY) {
+                        ballVelocity.x *= -1;
+                    } else {
+                        ballVelocity.y *= -1;
+                    }
+
+                    scene.remove(brick);
+                    updateScore(brick.userData.points);
+                    bricks.splice(i, 1);
+                    
+                    if (bricks.length === 0) {
+                        endGame("You Win!");
+                    }
+                    
+                    break;
+                }
+            }
+        }
+
+        // --- START ---
+        init();
+
+    </script>
+</body>
+</html>
